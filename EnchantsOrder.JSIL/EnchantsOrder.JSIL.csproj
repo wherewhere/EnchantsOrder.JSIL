@@ -37,7 +37,7 @@
 
   <ItemGroup>
     <PackageReference Include="AjaxMin" Version="5.14.5506.26202" PrivateAssets="all" GeneratePathProperty="true" />
-    <PackageReference Include="EnchantsOrder" Version="0.2.8" />
+    <PackageReference Include="EnchantsOrder" Version="0.3.9" />
     <PackageReference Include="JSIL.Compiler" Version="0.8.2.17" PrivateAssets="all" GeneratePathProperty="true" />
     <PackageReference Include="JSIL.Libraries" Version="0.8.2.17" GeneratePathProperty="true" />
     <PackageReference Include="JSIL.Meta" Version="0.8.2.17" />
@@ -50,8 +50,8 @@
 
   <ItemGroup>
     <Compile Update="Properties\Resource\Resource.Designer.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
+      <DesignTime>true</DesignTime>
+      <AutoGen>true</AutoGen>
       <DependentUpon>Resource.resx</DependentUpon>
     </Compile>
   </ItemGroup>
@@ -97,11 +97,7 @@
         <DestinationFileName>$([System.IO.Path]::GetFileName('%(LocalFile)'))</DestinationFileName>
       </MissingDownloadItem>
     </ItemGroup>
-    <DownloadFile
-      SourceUrl="%(MissingDownloadItem.Identity)"
-      DestinationFolder="%(MissingDownloadItem.DestinationFolder)"
-      DestinationFileName="%(MissingDownloadItem.DestinationFileName)"
-      Condition="'@(MissingDownloadItem)' != ''" />
+    <DownloadFile SourceUrl="%(MissingDownloadItem.Identity)" DestinationFolder="%(MissingDownloadItem.DestinationFolder)" DestinationFileName="%(MissingDownloadItem.DestinationFileName)" Condition="'@(MissingDownloadItem)' != ''" />
   </Target>
 
   <Target Name="JsilTranslation" AfterTargets="AfterBuild" Condition="$(RunJSILCompilation)">

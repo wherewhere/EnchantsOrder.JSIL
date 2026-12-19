@@ -4,10 +4,54 @@
 function runMain() {
     var asm = JSIL.GetAssembly("EnchantsOrder.JSIL", true);
 
-    System.Int64.prototype[new JSIL.MethodSignature(System.Int32, [System.Int64]).GetNamedKey("CompareTo", true)] = function (value) {
-        if (System.Int64.op_LessThan(this, value)) { return -1; }
-        if (System.Int64.op_GreaterThan(this, value)) { return 1; }
-        return 0;
+    System.Byte.Parse = function (s) {
+        return +s;
+    }
+
+    System.UInt32.prototype[new JSIL.MethodSignature(System.Int32, [System.UInt32]).GetNamedKey("CompareTo", true)] = function (value) {
+        return System.UInt32.op_LessThan(this, value) ? -1
+            : System.UInt32.op_GreaterThan(this, value) ? 1
+                : 0;
+    };
+
+    System.UInt64.prototype[new JSIL.MethodSignature(System.Int32, [System.UInt64]).GetNamedKey("CompareTo", true)] = function (value) {
+        return System.UInt64.op_LessThan(this, value) ? -1
+            : System.UInt64.op_GreaterThan(this, value) ? 1
+                : 0;
+    };
+
+    System.UInt64.$OverflowCheck = function (value) {
+        if (System.UInt64.op_LessThan(value, System.UInt64.Create(0, 0, 0))
+            || (System.UInt64.op_GreaterThan(value, System.UInt64.Create(16777215, 16777215, 65535)))) {
+            throw new System.OverflowException("Arithmetic operation resulted in an overflow.");
+        }
+        return value;
+    };
+
+    System.Linq.Enumerable[new JSIL.MethodSignature("!!0", [System.Collections.Generic.IEnumerable$b1.Of("!!0")], ["TSource"]).GetNamedKey("Max$b1", true)] = function (TSource, source) {
+        if (source === null) {
+            throw new System.ArgumentNullException("source");
+        }
+        var value;
+        var e = JSIL.GetEnumerator(source);
+        try {
+            if (!e.MoveNext()) {
+                throw new System.InvalidOperationException("Sequence contains no elements.");
+            }
+            value = e.get_Current();
+            while (e.MoveNext()) {
+                var x = e.get_Current();
+                if (TSource.__PublicInterface__.op_GreaterThan(x, value)) {
+                    value = x;
+                }
+            }
+        }
+        finally {
+            if (e !== null) {
+                e.Dispose();
+            }
+        }
+        return value;
     };
 
     System.Threading.Tasks.Task.prototype.then = function (onFulfilled, onRejected) {
@@ -39,70 +83,9 @@ function runMain() {
         });
     };
 
-    JSIL.ImplementExternals("System.Collections.Generic.List`1", function ($) {
-        $.Method({ Static: false, Public: true }, "TrimExcess",
-            JSIL.MethodSignature.Void,
-            function () { }
-        );
-    });
-
-    JSIL.ImplementExternals("System.Linq.Enumerable", function ($) {
-        $.Method({ Static: true, Public: true }, "Min",
-            new JSIL.MethodSignature(System.Int32, [System.Collections.Generic.IEnumerable$b1.Of(System.Int32)]),
-            function (source) {
-                var value;
-                var e = JSIL.GetEnumerator(source);
-                try {
-                    if (!e.MoveNext()) {
-                        throw new System.Exception("NoElementsException");
-                    }
-                    value = e.get_Current();
-                    while (e.MoveNext()) {
-                        var x = e.get_Current();
-                        if (x < value) {
-                            value = x;
-                        }
-                    }
-                }
-                finally {
-                    if (e !== null) {
-                        e.Dispose();
-                    }
-                }
-                return value;
-            }
-        );
-
-        $.Method({ Static: true, Public: true }, "Max",
-            new JSIL.MethodSignature(System.Int64, [System.Collections.Generic.IEnumerable$b1.Of(System.Int64)]),
-            function (source) {
-                var value;
-                var e = JSIL.GetEnumerator(source);
-                try {
-                    if (!e.MoveNext()) {
-                        throw new System.Exception("NoElementsException");
-                    }
-                    value = e.get_Current();
-                    while (e.MoveNext()) {
-                        var x = e.get_Current();
-                        if (System.Int64.op_GreaterThan(x, value)) {
-                            value = x;
-                        }
-                    }
-                }
-                finally {
-                    if (e !== null) {
-                        e.Dispose();
-                    }
-                }
-                return value;
-            }
-        );
-    });
-
     var appends = [
         new JSIL.MethodSignature(System.Text.StringBuilder, [System.Char]).GetNamedKey("Append", true),
-        new JSIL.MethodSignature(System.Text.StringBuilder, [System.Int32]).GetNamedKey("Append", true),
+        new JSIL.MethodSignature(System.Text.StringBuilder, [System.UInt32]).GetNamedKey("Append", true),
         new JSIL.MethodSignature(System.Text.StringBuilder, [System.String]).GetNamedKey("Append", true),
         new JSIL.MethodSignature(System.Text.StringBuilder, [System.Object]).GetNamedKey("Append", true),
     ];

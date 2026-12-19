@@ -88,8 +88,8 @@ namespace EnchantsOrder.JSIL
                     _ = wantedList.Push(
                         new global::EnchantsOrder.Models.Enchantment(
                             name,
-                            int.Parse(level.Val<string>()),
-                            int.Parse(weight.Val<string>())));
+                            uint.Parse(level.Val<string>()),
+                            uint.Parse(weight.Val<string>())));
                     _ = wantedGroup.Show();
                 }
             });
@@ -123,14 +123,14 @@ namespace EnchantsOrder.JSIL
                     wantedList.GetEnumerable();
                 if (reader.Count > 0)
                 {
-                    int penaltyValue = int.Parse(penalty.Val<string>());
+                    byte penaltyValue = byte.Parse(penalty.Val<string>());
                     OrderingResults results = reader.Ordering(penaltyValue);
                     string str = results.ToCultureString();
                     _ = results.IsTooExpensive
                         ? Window.JQuery("#enchants-results-output").Html(str + "\n<span class='accent-text'>" + Resource.TooExpensive + "</span>")
                         : Window.JQuery("#enchants-results-output").Text(str);
                     _ = resultsGroup.Show();
-                    SetSettings(reader);
+                    SetSettings(reader, penaltyValue);
                 }
             });
         }
@@ -153,7 +153,7 @@ namespace EnchantsOrder.JSIL
                 string itemName = item.Val<string>();
                 if (!string.IsNullOrWhiteSpace(itemName))
                 {
-                    int penaltyValue = int.Parse(penalty.Val<string>());
+                    byte penaltyValue = byte.Parse(penalty.Val<string>());
                     _ = Window.JQuery("#items-results-output").Html(GetItemList(itemName, penaltyValue));
                     _ = resultsGroup.Show();
                 }
@@ -193,41 +193,46 @@ namespace EnchantsOrder.JSIL
                 return;
             }
             string hash = Window.Location.Hash[1..];
+            _ = wantedList.Splice(0, wantedList.Length);
             if (!string.IsNullOrWhiteSpace(hash))
             {
                 URLSearchParams @params = new(hash);
-                if (@params.Has("wanted"))
+                string? value = @params.Get("wanted");
+                if (!string.IsNullOrWhiteSpace(value))
                 {
-                    string? value = @params.Get("wanted");
-                    if (!string.IsNullOrWhiteSpace(value))
+                    string? wanted = decompressFromEncodedURIComponent(value!);
+                    [JSReplacement("LZString.decompressFromEncodedURIComponent($compressed)")]
+                    static extern string? decompressFromEncodedURIComponent(string compressed);
+                    if (!string.IsNullOrWhiteSpace(wanted))
                     {
-                        string? wanted = decompressFromEncodedURIComponent(value!);
-                        [JSReplacement("LZString.decompressFromEncodedURIComponent($compressed)")]
-                        static extern string? decompressFromEncodedURIComponent(string compressed);
-                        if (!string.IsNullOrWhiteSpace(wanted))
+                        try
                         {
                             object list = parse(wanted!);
                             if (list is object[] array)
                             {
-                                _ = wantedList.Splice(0, wantedList.Length);
                                 foreach (object item in array)
                                 {
                                     _ = wantedList.Push(
                                         new global::EnchantsOrder.Models.Enchantment(
                                             item.GetItem<object, string>("name"),
-                                            item.GetItem<object, int>("level"),
-                                            item.GetItem<object, int>("weight")));
+                                            item.GetItem<object, uint>("level"),
+                                            item.GetItem<object, uint>("weight")));
                                 }
                             }
                             [JSReplacement("JSON.parse($wanted)")]
                             static extern object parse(string wanted);
                         }
+                        catch (Exception ex)
+                        {
+                            Error(ex);
+                        }
                     }
                 }
+                _ = Window.JQuery("#enchants-object-penalty-input").Val(@params.Get("penalty") ?? "0");
             }
         }
 
-        private static void SetSettings(BindingListImplement.ListReader<global::EnchantsOrder.Models.Enchantment> wantedList)
+        private static void SetSettings(BindingListImplement.ListReader<global::EnchantsOrder.Models.Enchantment> wantedList, byte initialPenalty)
         {
             JSObject settings = new();
             if (wantedList.Count > 0)
@@ -236,13 +241,17 @@ namespace EnchantsOrder.JSIL
                     stringify([
                         .. wantedList.Select(x => new JSObject {
                             ["name"] = x.Name.As<string, JSObject>(),
-                            ["level"] = x.Level.As<int, JSObject>(),
-                            ["weight"] = x.Weight.As<int, JSObject>()
+                            ["level"] = x.Level.As<uint, JSObject>(),
+                            ["weight"] = x.Weight.As<uint, JSObject>()
                         })])).As<string, JSObject>();
                 [JSReplacement("JSON.stringify($array)")]
                 static extern string stringify(object[] array);
                 [JSReplacement("LZString.compressToEncodedURIComponent($input)")]
                 static extern string compressToEncodedURIComponent(string input);
+            }
+            if (initialPenalty > 0)
+            {
+                settings["penalty"] = initialPenalty.As<byte, JSObject>();
             }
             string hash = "#" + new URLSearchParams(settings).ToString();
             if (Window.Location.Hash != hash)
@@ -252,7 +261,7 @@ namespace EnchantsOrder.JSIL
             }
         }
 
-        private static string GetItemList(string text, int initialPenalty)
+        private static string GetItemList(string text, byte initialPenalty)
         {
             List<Enchantment> enchantments = [.. Enchantments.Where(x => !x.Hidden && x.Items.Any(x => text.Equals(x.ToString(), StringComparison.OrdinalIgnoreCase)))];
             if (enchantments.Count > 0)
@@ -355,6 +364,9 @@ namespace EnchantsOrder.JSIL
 
         [JSReplacement("console.log($message)")]
         internal static extern void Log<T>(T message);
+
+        [JSReplacement("console.error($message)")]
+        internal static extern void Error<T>(T message);
     }
 
     file static class Extensions
@@ -424,45 +436,14 @@ namespace EnchantsOrder.JSIL
         public static string ToCultureString(this EnchantmentStep step)
         {
             CultureInfo culture = Resource.Culture ?? CultureInfo.CurrentUICulture ?? CultureInfo.CurrentCulture;
-            if (culture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase))
-            {
-                return step.ToString();
-            }
-            else
-            {
-                StringBuilder builder =
-                    new StringBuilder(Resource.Step)
-                        .Append(' ')
-                        .Append(step.Step)
-                        .Append(':');
-                int half = step.Count / 2;
-                for (int i = half; i > 0; i--)
-                {
-                    bool flag = step.Count == 2;
-                    int index = (half * 2) - (i * 2);
-                    _ = builder.Append(' ');
-                    if (!flag)
-                    {
-                        _ = builder.Append('(');
-                    }
-                    _ = builder.Append(step[index])
-                               .Append(" + ")
-                               .Append(step[index + 1]);
-                    if (!flag)
-                    {
-                        _ = builder.Append(')');
-                    }
-                    if (index + 2 != step.Count)
-                    {
-                        _ = builder.Append(" +");
-                    }
-                }
-                if ((step.Count & 1) == 1)
-                {
-                    _ = builder.Append(' ').Append(step[^1]);
-                }
-                return builder.ToString();
-            }
+            return culture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase)
+                ? step.ToString()
+                : new StringBuilder(Resource.Step)
+                    .Append(' ')
+                    .Append(step.Step)
+                    .Append(": ")
+                    .Append(step.ToExpression())
+                    .ToString();
         }
     }
 }
