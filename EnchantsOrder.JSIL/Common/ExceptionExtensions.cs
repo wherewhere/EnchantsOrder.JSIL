@@ -6,7 +6,7 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
-namespace EnchantsOrder.JSIL.Common
+namespace System
 {
     /// <summary>
     /// Provides extension methods for the <see cref="Exception"/> class.

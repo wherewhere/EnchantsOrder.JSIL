@@ -1,3 +1,11 @@
 {
-  "BuildSourceMap": true
+  "AnalyzerSettings": {
+    "DeadCodeAnalyzer": {
+      "DeadCodeElimination": true
+    }
+  },
+  "BuildSourceMap": true,
+  "CodeGenerator": {
+    "EnableUnsafeCode": true
+  }
 }

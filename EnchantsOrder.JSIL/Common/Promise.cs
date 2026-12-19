@@ -86,7 +86,7 @@ namespace EnchantsOrder.JSIL.Common
         /// Provides an awaiter for awaiting a <see cref="Promise{TResult}"/>.
         /// </summary>
         [JSImmutable]
-        public readonly struct PromiseAwaiter(PromiseWrapper<TResult> task) : ICriticalNotifyCompletion
+        public readonly struct PromiseAwaiter(PromiseWrapper<TResult> task) : INotifyCompletion
         {
             /// <summary>
             /// The task being awaited.
@@ -104,13 +104,12 @@ namespace EnchantsOrder.JSIL.Common
             /// Schedules the continuation onto the <see cref="Promise{TResult}"/> associated with this <see cref="PromiseAwaiter"/>.
             /// </summary>
             /// <param name="continuation">The action to invoke when the await operation completes.</param>
-            public void OnCompleted(Action continuation) => OnCompletedInternal(m_task, continuation);
-
-            /// <summary>
-            /// Schedules the continuation onto the <see cref="Promise{TResult}"/> associated with this <see cref="PromiseAwaiter"/>.
-            /// </summary>
-            /// <param name="continuation">The action to invoke when the await operation completes.</param>
-            public void UnsafeOnCompleted(Action continuation) => OnCompletedInternal(m_task, continuation);
+            public void OnCompleted(Action continuation)
+            {
+                ArgumentNullException.ThrowIfNull(continuation);
+                // Set the continuation onto the awaited task.
+                m_task.SetContinuationForAwait(continuation);
+            }
 
             /// <summary>
             /// Ends the await on the completed <see cref="Promise{TResult}"/>.
@@ -118,19 +117,6 @@ namespace EnchantsOrder.JSIL.Common
             /// <returns>The result of the completed <see cref="Promise{TResult}"/>.</returns>
             [StackTraceHidden]
             public TResult GetResult() => m_task.Result!;
-
-            /// <summary>
-            /// Schedules the continuation onto the <see cref="Promise{TResult}"/> associated with this <see cref="PromiseAwaiter"/>.
-            /// </summary>
-            /// <param name="task">The task being awaited.</param>
-            /// <param name="continuation">The action to invoke when the await operation completes.</param>
-            internal static void OnCompletedInternal(PromiseWrapper<TResult> task, Action continuation)
-            {
-                ArgumentNullException.ThrowIfNull(continuation);
-
-                // Set the continuation onto the awaited task.
-                task.SetContinuationForAwait(continuation);
-            }
         }
     }
 }

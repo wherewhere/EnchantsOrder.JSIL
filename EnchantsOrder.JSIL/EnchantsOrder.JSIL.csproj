@@ -42,8 +42,7 @@
     <PackageReference Include="JSIL.Libraries" Version="0.8.2.17" GeneratePathProperty="true" />
     <PackageReference Include="JSIL.Meta" Version="0.8.2.17" />
     <PackageReference Include="Microsoft.Web.LibraryManager.Build" Version="3.0.114" PrivateAssets="all" />
-    <PackageReference Include="PolySharp" Version="1.17.1">
-      <PrivateAssets>all</PrivateAssets>
+    <PackageReference Include="PolySharp" Version="1.17.1" PrivateAssets="all">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
   </ItemGroup>

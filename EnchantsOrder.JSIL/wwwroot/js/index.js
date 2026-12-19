@@ -1,6 +1,9 @@
 ﻿/** @typedef {import("@types/winjs")} */
 "use strict";
 
+JSIL.DeclareNamespace("System.Security");
+JSIL.DeclareNamespace("System.Security.Cryptography");
+
 function runMain() {
     var asm = JSIL.GetAssembly("EnchantsOrder.JSIL", true);
 
@@ -55,32 +58,44 @@ function runMain() {
     };
 
     System.Threading.Tasks.Task.prototype.then = function (onFulfilled, onRejected) {
-        new JSIL.MethodSignature(System.Threading.Tasks.Task, [System.Action$b1.Of(System.Threading.Tasks.Task)]).CallVirtual("ContinueWith", null, this, function (t) {
-            if (t.IsFaulted) {
+        function continuationFunction(t) {
+            if (t.IsCanceled) {
+                if (onRejected) {
+                    onRejected(new System.Threading.Tasks.TaskCanceledException(t));
+                }
+            }
+            else if (t.IsFaulted) {
                 if (onRejected) {
                     onRejected(t.Exception);
                 }
             }
             else {
                 if (onFulfilled) {
-                    onFulfilled();
+                    return onFulfilled();
                 }
             }
-        });
+        }
+        return this.IsCompleted ? continuationFunction(this) : this.ContinueWith(continuationFunction);
     };
     System.Threading.Tasks.Task$b1.prototype.then = function (onFulfilled, onRejected) {
-        new JSIL.MethodSignature(System.Threading.Tasks.Task, [System.Action$b1.Of(System.Threading.Tasks.Task)]).CallVirtual("ContinueWith", null, this, function (t) {
-            if (t.IsFaulted) {
+        function continuationFunction(t) {
+            if (t.IsCanceled) {
+                if (onRejected) {
+                    onRejected(new System.Threading.Tasks.TaskCanceledException(t));
+                }
+            }
+            else if (t.IsFaulted) {
                 if (onRejected) {
                     onRejected(t.Exception);
                 }
             }
             else {
                 if (onFulfilled) {
-                    onFulfilled(t.Result);
+                    return onFulfilled(t.Result);
                 }
             }
-        });
+        }
+        return this.IsCompleted ? continuationFunction(this) : this.ContinueWith(continuationFunction);
     };
 
     var appends = [
@@ -89,17 +104,20 @@ function runMain() {
         new JSIL.MethodSignature(System.Text.StringBuilder, [System.String]).GetNamedKey("Append", true),
         new JSIL.MethodSignature(System.Text.StringBuilder, [System.Object]).GetNamedKey("Append", true),
     ];
-    var originalAppends = {};
     for (var i = 0; i < appends.length; i++) {
-        var name = appends[i];
-        originalAppends[name] = System.Text.StringBuilder.prototype[name];
-        Object.defineProperty(System.Text.StringBuilder.prototype, name, {
-            get: function () {
-                return function (value) {
-                    return originalAppends[name].call(this, value) || this;
-                };
+        (function (name) {
+            var original = System.Text.StringBuilder.prototype[name];
+            if (original) {
+                Object.defineProperty(System.Text.StringBuilder.prototype, name, {
+                    configurable: true,
+                    get: function () {
+                        return function (value) {
+                            return original.call(this, value) || this;
+                        };
+                    }
+                });
             }
-        });
+        })(appends[i]);
     }
 
     WinJS.Promise.prototype.GetAwaiter = function () {
